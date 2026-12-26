@@ -463,7 +463,8 @@ And this is what remains yours to do:
   blocks for a second holds the application for a second. Make slow words
   `async def`.
 
-The interpreter has been run against half a million random and damaged
-programs ([`tests/fuzz.py`](../tests/fuzz.py)) on the MicroPython unix port
-without a crash, but it has had no independent security review. Treat it as a
-strong fence, not a vault.
+The interpreter has been run against more than twenty million random and
+damaged programs ([`tests/fuzz.py`](../tests/fuzz.py)) on the MicroPython unix
+port, under the sanitizers, without a crash, but it has had no independent
+security review. Treat it as a strong fence, not a vault.
+[SECURITY.md](../SECURITY.md) says how to report a hole in it.

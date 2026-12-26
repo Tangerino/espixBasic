@@ -12,6 +12,7 @@
 ![Targets](https://img.shields.io/badge/targets-ESP32%20%C2%B7%20S2%20%C2%B7%20S3%20%C2%B7%20C3%20%C2%B7%20C6%20%C2%B7%20P4-e7352c)
 ![Unix port](https://img.shields.io/badge/unix%20port-Linux%20%C2%B7%20macOS-555555)
 ![asyncio](https://img.shields.io/badge/asyncio-never%20blocks-6f42c1)
+[![Release](https://img.shields.io/github/v/release/Tangerino/mpBASIC?include_prereleases&label=release)](https://github.com/Tangerino/mpBASIC/releases)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-pre--release-orange)
 
@@ -256,6 +257,10 @@ tight, delete the other: `_core_rv32imc.mpy` or `_core_xtensawin.mpy`.
 `mpremote` must be 1.25 or later (`mpremote --version` tells): an older one
 does not follow the relative paths of this package's `package.json`.
 
+To stay on one version, name it:
+`mpremote mip install github:Tangerino/mpBASIC@v0.1.0`. The
+[changelog](CHANGELOG.md) says what each version brought.
+
 **By hand.** The same folder is in this repository, already built:
 
 ```sh
@@ -287,7 +292,8 @@ interpreter is written for MicroPython's runtime.
 
 ## Status
 
-mpBASIC is new as a MicroPython module, and honest about it:
+mpBASIC 0.1.0 is the first public release, and a pre-release. It is new as a
+MicroPython module, and honest about it:
 
 | | |
 |---|---|
@@ -299,7 +305,7 @@ mpBASIC is new as a MicroPython module, and honest about it:
 | Native module on an ESP32-P4 (`rv32imc`), installed with `mip` | ✅ the same tests, on the board; [measured](docs/performance.md). The C3 and the C6 have not been tried |
 | Native module on an ESP32 and an ESP32-S3 (`xtensawin`) | ✅ the same tests, on the boards; [measured](docs/performance.md#the-other-family-xtensa). The S3 ran a build based on MicroPython v1.27.0, and loaded the same file. The S2 has not been tried |
 | Real pins and serial ports on a board | 🔧 the words are tested against a fake `machine`; the sockets against the real TCP stack |
-| Independent security review | ❌ none yet: a strong fence, not a vault |
+| Independent security review | ❌ none yet: a strong fence, not a vault. Found a hole? [Report it in private](SECURITY.md) |
 
 ## Documentation
 
@@ -312,6 +318,8 @@ mpBASIC is new as a MicroPython module, and honest about it:
 | [What it costs](docs/performance.md) | memory, speed and timing, measured on an ESP32-P4, an ESP32-S3 and an ESP32 |
 | [Building and testing](docs/building.md) | the build, the tests, and notes on the C code |
 | [From the 1996 original](docs/original.md) | where the language comes from and what changed |
+| [Changelog](CHANGELOG.md) | what each version brought |
+| [Security](SECURITY.md) | what the sandbox promises, and how to report a way out of it |
 
 ## License
 
