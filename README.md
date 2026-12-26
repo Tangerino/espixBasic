@@ -318,6 +318,7 @@ MicroPython module, and honest about it:
 | [What it costs](docs/performance.md) | memory, speed and timing, measured on an ESP32-P4, an ESP32-S3 and an ESP32 |
 | [Building and testing](docs/building.md) | the build, the tests, and notes on the C code |
 | [From the 1996 original](docs/original.md) | where the language comes from and what changed |
+| [Contributing](CONTRIBUTING.md) | reporting a bug, trying a board, and what a pull request needs |
 | [Changelog](CHANGELOG.md) | what each version brought |
 | [Security](SECURITY.md) | what the sandbox promises, and how to report a way out of it |
 

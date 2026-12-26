@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A way out of the sandbox
+    url: https://github.com/Tangerino/mpBASIC/security/advisories/new
+    about: "A program that crashes MicroPython or reaches what it was not given. Report it in private, not in an issue."
+  - name: The documentation
+    url: https://github.com/Tangerino/mpBASIC#documentation
+    about: "The language, the Python API, the words, and what it all costs."

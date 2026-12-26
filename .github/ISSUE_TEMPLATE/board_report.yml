@@ -1,0 +1,58 @@
+name: Board report
+description: How the tests ran on a board, whether they passed or failed
+title: "Board: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        mpBASIC has been run on an ESP32, an ESP32-S3 and an ESP32-P4. A report from any other board is welcome, and so is one from these with another version of MicroPython.
+
+        ```sh
+        mpremote mip install github:Tangerino/mpBASIC
+        git clone https://github.com/Tangerino/mpBASIC && cd mpBASIC
+        mpremote mount tests run tests/run.py
+        ```
+
+        The tests touch no real pin. [Building and testing](https://github.com/Tangerino/mpBASIC/blob/master/docs/building.md#on-a-board) has the fuzzer, the benchmark and the soak.
+  - type: input
+    id: board
+    attributes:
+      label: The board
+      description: The chip, and the board it is on.
+      placeholder: "ESP32-C3, on a ..."
+    validations:
+      required: true
+  - type: input
+    id: micropython
+    attributes:
+      label: MicroPython version
+      description: The first line the REPL prints has it.
+      placeholder: "v1.29.0"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mpBASIC version
+      description: "`mpbasic.__version__`"
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: result
+    attributes:
+      label: The last line of the tests
+      placeholder: "135 passed, 0 failed"
+    validations:
+      required: true
+  - type: textarea
+    id: failures
+    attributes:
+      label: What failed, if anything
+      description: What the tests printed about it.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: "The fuzzer, the benchmark, the soak, real pins and serial ports: whatever you tried."
