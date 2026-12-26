@@ -6,6 +6,9 @@ a bug report with the program that shows it, a test for an edge nobody thought
 of, a board it has not been tried on, a sentence of the documentation that was
 wrong.
 
+Everyone who takes part is expected to follow the
+[code of conduct](CODE_OF_CONDUCT.md).
+
 - [Found a way out of the sandbox?](#found-a-way-out-of-the-sandbox)
 - [Reporting a bug](#reporting-a-bug)
 - [Telling how it ran on a board](#telling-how-it-ran-on-a-board)
