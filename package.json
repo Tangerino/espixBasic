@@ -1,0 +1,12 @@
+{
+    "urls": [
+        ["mpbasic/__init__.mpy", "dist/mpbasic/__init__.mpy"],
+        ["mpbasic/_core_rv32imc.mpy", "dist/mpbasic/_core_rv32imc.mpy"],
+        ["mpbasic/_core_xtensawin.mpy", "dist/mpbasic/_core_xtensawin.mpy"],
+        ["mpbasic/gpio.mpy", "dist/mpbasic/gpio.mpy"],
+        ["mpbasic/manifest.mpy", "dist/mpbasic/manifest.mpy"],
+        ["mpbasic/net.mpy", "dist/mpbasic/net.mpy"],
+        ["mpbasic/uart.mpy", "dist/mpbasic/uart.mpy"]
+    ],
+    "version": "0.1.0"
+}
