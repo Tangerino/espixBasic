@@ -23,6 +23,15 @@ if(NOT CMAKE_CROSSCOMPILING)
                 add_test(NAME ${suite}
                     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${suite}.py" "$<TARGET_FILE:basic>")
             endforeach()
+            if(UNIX)
+                find_program(SQLITE3_CLI sqlite3)
+                if(SQLITE3_CLI)
+                    add_test(NAME sqlite_meter
+                        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sqlite_meter.py"
+                                "$<TARGET_FILE:basic>" "${SQLITE3_CLI}")
+                    set_tests_properties(sqlite_meter PROPERTIES SKIP_RETURN_CODE 77)
+                endif()
+            endif()
         endif()
     endif()
 endif()

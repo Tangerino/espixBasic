@@ -22,6 +22,8 @@ ctest --test-dir build --output-on-failure
 ./build/basic
 ```
 
+For a persistent database example, import quarter-hour energy readings into SQLite and calculate total energy and peak demand in BASIC. [Quarter-hour meter log](examples/sqlite_meter/README.md)
+
 Python 3 is used by the host tests. Running or building `basic` requires only C and the math library. A terminal session can edit and run this program:
 
 ```basic
