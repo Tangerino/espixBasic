@@ -1,6 +1,7 @@
 """Exercise the executable through its public REPL and .bas file interfaces."""
 
 from pathlib import Path
+import os
 import subprocess
 import sys
 import tempfile
@@ -10,8 +11,8 @@ BASIC = str(Path(sys.argv[1]).resolve())
 COUNT = Path(__file__).resolve().parents[1] / "examples" / "count.bas"
 
 
-def run(args=(), data=b"", expect=0, output=None):
-    p = subprocess.run([BASIC, *args], input=data, capture_output=True, timeout=8)
+def run(args=(), data=b"", expect=0, output=None, cwd=None):
+    p = subprocess.run([BASIC, *args], input=data, cwd=cwd, capture_output=True, timeout=8)
     assert (p.returncode == 0) == (expect == 0), (args, p.returncode, p.stdout, p.stderr)
     if output is not None:
         assert p.stdout == output, (args, p.stdout, output, p.stderr)
@@ -28,8 +29,59 @@ run(data=b'PRINT "aZ\x7fb"\rPRINT "c"\r', output=b'abc')
 run(data=b'x' * 1025 + b'\nPRINT "alive"\n', expect=1, output=b'alive')
 run(data=b'PRINT "x"\x00junk\nPRINT "ok"\n', expect=1, output=b'ok')
 run(data='PRINT "café\x7fA"\n'.encode(), output=b'cafA')
-assert b'READY>' in run(['-i'], b'HELP\nQUIT\n').stdout
+# The greeting appears once per interactive session. RUN and NEW only show prompts.
+version = b'ESPiXBasic 0.1.1'
+greetings = {
+    'classic': version + b'\nType HELP for commands.\n',
+    'compact': version + b'\n',
+    'friendly': b'Welcome to ' + version + b'!\nTry PRINT 6 * 7, "\\n"\n',
+    'phosphor': (b'##########\n'
+                 b'###     ###\n'
+                 b'###     ###\n'
+                 b'##########\n'
+                 b'### ##  ###\n'
+                 b'###     ###\n'
+                 b'##########\n' + version + b'\n'),
+    'off': b'',
+}
+interactive_input = b'RUN\nNEW\nQUIT\n'
+prompts = b'READY> ' * 3
+run(['-i'], interactive_input, output=greetings['phosphor'] + prompts)
+assert b'LIST  display the stored program\n' in run(['-i'], b'HELP\nQUIT\n').stdout
+for style, greeting in greetings.items():
+    run(['--greeting', style, '-i'], interactive_input, output=greeting + prompts)
+    run(['-i', '--greeting=' + style], b'QUIT\n', output=greeting + b'READY> ')
+    run(['--greeting', style], b'PRINT 6 * 7\n', output=b'42')
+    run(['--greeting', style, COUNT], output=b'tick 1\ntick 2\ntick 3\ndone\n')
+
+# A real TTY selects interactive mode without -i.
+if hasattr(os, 'openpty'):
+    sessions = [([], greetings['phosphor'])]
+    sessions.extend((['--greeting', style], greeting) for style, greeting in greetings.items())
+    for args, greeting in sessions:
+        master, slave = os.openpty()
+        try:
+            os.write(master, b'QUIT\n')
+            p = subprocess.run([BASIC, *args], stdin=slave, capture_output=True, timeout=8)
+            assert (p.returncode, p.stdout, p.stderr) == (0, greeting + b'READY> ', b''), args
+        finally:
+            os.close(slave)
+            os.close(master)
+
+run(['-i', '--greeting', 'friendly'], b'PRINT 6 * 7, "\\n"\nQUIT\n',
+    output=greetings['friendly'] + b'READY> 42\nREADY> ')
+for args in (['--greeting'], ['--greeting='], ['--greeting', 'unknown'], ['--greeting', 'unknown', COUNT]):
+    failure = run(args, expect=2, output=b'')
+    assert failure.returncode == 2 and b'--greeting' in failure.stderr, (args, failure)
+help_text = run(['--help']).stdout
+assert b'phosphor (default)' in help_text
+assert b'--greeting' in help_text and all(name.encode() in help_text for name in greetings)
+
 with tempfile.TemporaryDirectory() as directory:
+    option_name = Path(directory) / '--greeting=classic'
+    option_name.write_text('PRINT "from file"\n', encoding='utf-8')
+    run(['--', option_name.name], cwd=directory, output=b'from file')
+    run(['--greeting', 'off', '--', option_name.name], cwd=directory, output=b'from file')
     source = Path(directory) / 'program.bas'
     source.write_bytes(b'GOSUB 10\r\nEND\r\n10 PRINT "ok"\r\nRETURN\r\n')
     run([source], output=b'ok')

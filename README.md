@@ -2,7 +2,13 @@
 
 <img src="docs/logos/phosphor.webp" width="360" alt="Phosphor logo, a green pixel B with a block cursor above the ESPiXBasic wordmark">
 
-A native terminal BASIC for [ESPiX](https://github.com/RoanBrand/espix), derived from [Carlos Tangerino's mpBASIC](https://github.com/Tangerino/mpBASIC/tree/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc). The C executable `basic` interprets `.bas` source. The interpreter, scalar values, expression evaluator, I/O and control flow run without a Python runtime or `.mpy` files. The same core also builds as a standalone ESP-IDF UART application.
+ESPiXBasic brings BASIC to the [ESPiX](https://github.com/RoanBrand/espix) terminal. The native C executable `basic` runs `.bas` programs. The same interpreter can boot directly to a UART prompt as standalone ESP-IDF firmware.
+
+## From WizScript to ESPiXBasic
+
+In 1996, Carlos Tangerino wrote **WizScript** at his company, **NOVA Sistemas**, for the **Wizcon** industrial SCADA system. Plant operators could write short BASIC programs that reacted to process values and updated their screens. The change log at the top of `script.c` records the first release on **23 October 1996**, along with the implementation of `IF`, `ELSE` and `ENDIF`. [Original C source](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/legacy/script.c#L1-L9)
+
+Tangerino later brought the language to MicroPython as **mpBASIC**. **ESPiXBasic derives from mpBASIC** and carries its dialect forward in a standalone C interpreter. A program can still use an optional label and jump to it with `GOTO`, just as it could in WizScript. [mpBASIC project](https://github.com/Tangerino/mpBASIC) · [History of the interpreter](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/docs/original.md)
 
 ## Run on your computer
 
@@ -34,6 +40,32 @@ Labels are optional numeric tokens at the start of a physical line. `GOTO 020` t
 
 At the prompt, an unlabelled statement runs immediately. A labelled statement updates the matching label in place or appends a new line. A bare label at the prompt deletes the stored line. `LIST` shows the source, `RUN` starts it with fresh variables, `NEW` clears the program and variables, and `QUIT` exits. With redirected input, use `-i` to show prompts. Interactive programs live in RAM. On ESPiX, edit a `.bas` file to keep it between sessions.
 
+### Startup greeting
+
+Run `./build/basic` in a terminal to see the default Phosphor greeting. The small block inside the lower half of the B represents the cursor.
+
+```text
+##########
+###     ###
+###     ###
+##########
+### ##  ###
+###     ###
+##########
+ESPiXBasic 0.1.1
+READY>
+```
+
+| Option | What appears before the first prompt |
+|---|---|
+| `phosphor` (default) | ASCII logo, name and version |
+| `classic` | Name, version and a hint to type `HELP` |
+| `compact` | Name and version on one line |
+| `friendly` | Welcome and a BASIC command that prints 42 |
+| `off` | Only the `READY>` prompt |
+
+Select another style with `./build/basic --greeting STYLE`, for example `--greeting off` to start at the prompt. Files and piped commands run silently apart from the program's own output and diagnostics. Use `-i` to request prompts when redirecting terminal input. For standalone firmware, select the greeting in [ESP-IDF menuconfig](ports/espidf/README.md).
+
 ## Run on ESPiX
 
 Use the binary for the installed ESPiX target. The distribution includes terminal ELFs for ESP32-S3 (full profile with PSRAM) and ESP32-S31, built against v0.6.0. For an S3, from the unpacked distribution:
@@ -45,10 +77,11 @@ ssh -t esp@BOARD ./basic
 
 Replace `BOARD` with the device's hostname or address. On the S31 select `bin/esp32s31/basic`. To install it as a command, run `sudo mv basic /bin/basic` on the board. The S3 ELF includes libc to avoid a dependence on its exact build ID. The S31 ELF uses the system `/lib/libc.so`. The P4 build below is standalone ESP-IDF firmware.
 
-To rebuild the app through ESPiX, check out the `espix-app` branch in a separate worktree. It carries the interpreter under `apps/basic/` and an entry in the application catalogue. With the ESPiX development toolchain for the target available:
+To build this revision through ESPiX, use the `espix-app` integration branch in a separate worktree and copy the native sources into its `apps/basic/` entry. With the ESPiX development toolchain for the target available:
 
 ```sh
-git worktree add ../espix-basic-pr espix-app
+git worktree add --detach ../espix-basic-pr origin/espix-app
+cp src/*.c src/*.h ../espix-basic-pr/apps/basic/src/
 cd ../espix-basic-pr
 IDF_TARGET=esp32s3 tools/build-apps.sh basic
 ```
@@ -77,6 +110,6 @@ Replace `PORT` with the UART bridge port, e.g. `/dev/cu.usbserial-...` on macOS.
 
 ## Provenance and verification
 
-`main` descends from mpBASIC `4d816b4` and retains its MIT license. The native port reuses the upstream keyword table, lexical helpers, precedence rules and dialect tests. It replaces the MicroPython value and callback model with C data and terminal streams. `espix-app` descends from RoanBrand/espix `9ad1188` and contains the reviewable `apps/basic/` contribution. These branches keep independent upstream histories and can be compared or proposed separately.
+`native` descends from mpBASIC `4d816b4` and retains its MIT license. The native port reuses the upstream keyword table, lexical helpers, precedence rules and dialect tests. It replaces the MicroPython value and callback model with C data and terminal streams. `espix-app` descends from RoanBrand/espix `9ad1188` and contains the reviewable `apps/basic/` contribution. These branches keep independent upstream histories and can be compared or proposed separately.
 
 `tests/upstream_cases.json` reproduces 154 source/output pairs from the [upstream language suite](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/tests/test_language.py). They are literal, successful examples from the supported sections. Their expected outputs were also reproduced with the original interpreter. `tests/language.py` adds native cases and error paths. `tests/terminal.py` exercises the executable's editor, file mode and input handling. `tests/conditionals.py` and `tests/labels.py` exercise branch selection and optional labels. The distribution's `bin/BUILD.txt` records target artifacts and the checks performed on them.
