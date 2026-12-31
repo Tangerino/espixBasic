@@ -6,6 +6,9 @@
 /* Lex the number-shaped token at the start of text. Labels keep their original
  * spelling. A non-digit returns zero; the caller checks length and context. */
 size_t basic_label_length(const char *text);
+/* Recognize a declaration at the first non-space/tab on a physical line.
+ * The returned prefix includes ':' for a named label. Zero means no label. */
+size_t basic_label_prefix_length(const char *text);
 /* Compare two already length-checked label spans, with BASIC's case folding. */
 int basic_label_equal(const char *a, const char *b, size_t len);
 

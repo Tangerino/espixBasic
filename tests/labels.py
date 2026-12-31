@@ -33,6 +33,67 @@ class SourceEditing(unittest.TestCase):
         self.assertEqual((p.returncode, p.stdout),
                          (0, b'aBc70 PRINT "a"\n2 PRINT "c"\n0xa PRINT "d"\nacd'))
 
+    def test_named_goals_survive_file_and_editor(self):
+        source = (b'\xef\xbb\xbf\t_Main2: counter = 2\n'
+                  b'IF counter > 0 THEN GOSUB tick_1\n'
+                  b'GOTO done\n'
+                  b'TICK_1: PRINT counter\n'
+                  b'counter = counter - 1\n'
+                  b'IF counter > 0 THEN GOTO tick_1\n'
+                  b'RETURN\n'
+                  b'   Done:\n'
+                  b'REM GOTO nowhere: is just a comment\n'
+                  b'PRINT "finished:"')
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'labels.bas'
+            for eol in (b'\n', b'\r', b'\r\n'):
+                with self.subTest(eol=eol):
+                    body = source.replace(b'\n', eol)
+                    path.write_bytes(body)
+                    f = subprocess.run([BASIC, path], capture_output=True, timeout=5)
+                    self.assertEqual((f.returncode, f.stdout, f.stderr), (0, b'21finished:', b''))
+                    edit = terminal(b'EDIT' + eol + body + eol + b'.END' + eol + b'LIST' + eol + b'RUN' + eol)
+                    self.assertEqual((edit.returncode, edit.stdout, edit.stderr),
+                                     (0, source + b'\n21finished:', b''))
+
+    def test_named_and_numeric_targets_and_variable_names(self):
+        p = terminal(b'EDIT\nroute=8\nGOSUB route\nGOSUB 020\nEND\n'
+                     b'route: PRINT route\nRETURN\n020 PRINT 2\nGOTO 20\n'
+                     b'20 RETURN\n.END\nRUN\n')
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b'82', b''))
+
+    def test_colons_in_existing_variable_names(self):
+        p = terminal(b'a:b=7\na: = 4\nPRINT a:b,a:\n')
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b'74', b''))
+
+    def test_named_prompt_updates_and_deletes_in_place(self):
+        p = terminal(b'\tstart: PRINT 1\n10 PRINT 0\nfinish: PRINT 9\n'
+                     b'START: PRINT 3\nFiNiSh:\nunused:\nLIST\nRUN\n')
+        self.assertEqual((p.returncode, p.stdout, p.stderr),
+                         (0, b'START: PRINT 3\n10 PRINT 0\n30', b''))
+
+    def test_named_target_errors(self):
+        for body, message in [(b'GOTO absent', b'unknown label'),
+                              (b'GOTO first + 1\nfirst: END', b'expected a single named label'),
+                              (b'first: PRINT 1\nFiRsT:', b'duplicate label')]:
+            with self.subTest(body=body):
+                p = terminal(b'EDIT\nPRINT "must not run"\n' + body + b'\n.END\nRUN\n')
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(message, p.stderr.lower())
+                self.assertEqual(p.stdout, b'')
+
+    def test_named_length_and_invalid_definitions(self):
+        name = b'x' * 47
+        p = terminal(b'EDIT\nGOTO ' + name + b'\n' + name + b': PRINT 7\n.END\nRUN\n')
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b'7', b''))
+        for invalid in [name + b'x: PRINT 7', b'first : PRINT 7',
+                        b'PRINT: PRINT 7', b'$first: PRINT 7']:
+            with self.subTest(invalid=invalid):
+                p = terminal(b'EDIT\n' + invalid + b'\n.END\nRUN\n')
+                self.assertNotEqual(p.returncode, 0)
+                self.assertTrue(p.stderr)
+                self.assertEqual(p.stdout, b'')
+
     def test_captured_file_parity(self):
         programs = [
             b'FOR I=1 TO 3\n PRINT I\nNEXT\n',

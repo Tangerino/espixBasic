@@ -22,17 +22,22 @@ def run(args=(), data=b"", expect=0, output=None, cwd=None):
 run([COUNT], output=b"tick 1\ntick 2\ntick 3\ndone\n")
 
 # Play both stations, each loss condition, and a help/retry without spending a turn.
-game = COUNT.with_name("geada_na_serra.bas")
+game = COUNT.with_name("frost_watch.bas")
 for choices, ending, hours in [
-    (b"1\n5\n5\n9\n9\n5\n5\n", b"Reserva ao amanhecer: 1/3.", 6),
-    (b"2\n5\n9\n5\n5\n5\n9\n", b"Reserva ao amanhecer: 0/3.", 6),
-    (b"1\n5\n5\n5\n", b"GEADA!", 3),
-    (b"1\n9\n", b"CALOR!", 1),
-    (b"1\n?\nx\n0\n", b"Plantao encerrado.", 0),
+    (b"1\n5\n5\n9\n9\n5\n5\n", b"Battery at dawn: 1/3.", 6),
+    (b"2\n5\n9\n5\n5\n5\n9\n", b"Battery at dawn: 0/3.", 6),
+    (b"1\n5\n5\n5\n", b"TOO COLD!", 3),
+    (b"1\n9\n", b"TOO HOT!", 1),
+    (b"1\n?\nx\n0\n", b"Shift ended.", 0),
 ]:
     p = run([game], choices)
     assert ending in p.stdout and not p.stderr, (choices, p)
-    assert p.stdout.count(b"Fim da hora:") == hours, choices
+    assert p.stdout.count(b"Hour ends at ") == hours, choices
+    if b"?\n" in choices:
+        prompt = b"Set [5/9] (? help, 0 quit): "
+        repeated_help = p.stdout.split(prompt)[1]
+        assert b"Heating adds 4 C and uses one charge." in repeated_help, choices
+        assert p.stdout.count(b"Choose 5 or 9 degrees.\n") == 1, choices
 
 run(data=b'20 PRINT "stale"\n10 PRINT "hello"\n20 PRINT " !\\n"\n30 END\n30\nLIST\nRUN\nQUIT\n',
     output=b'20 PRINT " !\\n"\n10 PRINT "hello"\n !\nhello')

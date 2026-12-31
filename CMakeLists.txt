@@ -19,7 +19,7 @@ if(NOT CMAKE_CROSSCOMPILING)
     if(BUILD_TESTING)
         find_package(Python3 QUIET COMPONENTS Interpreter)
         if(Python3_Interpreter_FOUND)
-            foreach(suite IN ITEMS terminal language conditionals labels)
+            foreach(suite IN ITEMS terminal language conditionals labels tic_tac_toe hangman)
                 add_test(NAME ${suite}
                     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${suite}.py" "$<TARGET_FILE:basic>")
             endforeach()
