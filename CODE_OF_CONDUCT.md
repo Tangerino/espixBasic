@@ -36,7 +36,7 @@ This Code of Conduct applies within all community spaces, and also applies when 
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement through the [private report form](https://github.com/Tangerino/mpBASIC/security/advisories/new) of this repository. It is the form for security reports, but only the maintainer reads what is sent there, and a title and a description are enough. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement through the [private report form](https://github.com/Tangerino/mpBASIC/security/advisories/new) maintained by the author of mpBASIC. It is the form for security reports, but only the maintainer reads what is sent there, and a title and a description are enough. All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the reporter of any incident.
 

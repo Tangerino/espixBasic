@@ -1,18 +1,6 @@
-# Build output. dist/mpbasic is the package that boards install, and is kept.
-/build/
-/dist/*
-!/dist/mpbasic/
-*.mpy
-!/dist/mpbasic/*.mpy
-*.o
-.mpy_ld_cache-*/
-
-# Python
+/build*/
+/bin/
+/ports/espidf/build*/
+/ports/espidf/sdkconfig
+/ports/espidf/sdkconfig.old
 __pycache__/
-*.pyc
-
-# Editors and systems
-.DS_Store
-.vscode/
-.idea/
-*.swp

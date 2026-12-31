@@ -1,7 +1,0 @@
-# For tools/check.sh, when the compiler is clang.
-#
-# MicroPython's garbage collector reads the whole C stack to find what is in
-# use, which the address sanitizer takes for reading out of bounds. MicroPython
-# marks that code as exempt, but only in a way GCC sees.
-[address]
-src:*/py/gc.c
