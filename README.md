@@ -66,6 +66,18 @@ READY>
 
 Select another style with `./build/basic --greeting STYLE`, for example `--greeting off` to start at the prompt. Files and piped commands run silently apart from the program's own output and diagnostics. Use `-i` to request prompts when redirecting terminal input. For standalone firmware, select the greeting in [ESP-IDF menuconfig](ports/espidf/README.md).
 
+### Play Geada na Serra
+
+Midnight in a hillside greenhouse. You have six hours and three battery charges to keep the seedlings between 4 and 10 °C. Pick a station, read the forecast and set the thermostat before each hour. Baixada and Encosta have different weather. Reaching dawn with a charge to spare is an extra challenge at Baixada.
+
+```sh
+./build/basic examples/geada_na_serra.bas
+```
+
+The game uses Portuguese prompts and fits a 40-column terminal. Enter `?` at the thermostat prompt for help, or `0` at either prompt to leave. On the standalone UART console, type `EDIT`, paste the listing, enter `.END` on its own line, then type `RUN`. Each turn samples the temperature and applies the half-degree control band from Carlos Tangerino's mpBASIC thermostat. [Game listing](examples/geada_na_serra.bas) · [Original thermostat](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/examples/thermostat.bas)
+
+A period game to explore is *Lemonade* (Commodore 64, 1982), where a weather report informs each Saturday’s purchases for a lemonade stand. [Commodore 64 game entry](https://www.mobygames.com/game/63033/lemonade/)
+
 ## Run on ESPiX
 
 Use the binary for the installed ESPiX target. The distribution includes terminal ELFs for ESP32-S3 (full profile with PSRAM) and ESP32-S31, built against v0.6.0. For an S3, from the unpacked distribution:
