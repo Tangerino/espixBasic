@@ -72,14 +72,12 @@ class SourceEditing(unittest.TestCase):
         self.assertEqual(p.stdout, b'saved')
         self.assertTrue(p.stderr)
 
-    def test_exact_capture_limit(self):
-        full = (b'REM' + b' ' * 1020 + b'\n') * 32
-        self.assertEqual(len(full), 32768)
-        p = terminal(b'EDIT\n' + full + b'.END\nLIST\n')
-        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, full, b''))
-        p = terminal(b'21 PRINT "old"\nEDIT\n' + full + b'\n.END\nRUN\n')
-        self.assertNotEqual(p.returncode, 0)
-        self.assertEqual(p.stdout, b'old')
+    def test_label_update_in_program_above_32_kib(self):
+        padding = (b'REM' + b' ' * 1020 + b'\n') * 32
+        source = padding + b'020 PRINT "old"\n'
+        edited = padding + b'020 PRINT "new"\n'
+        p = terminal(b'EDIT\n' + source + b'.END\n020 PRINT "new"\nLIST\nRUN\n')
+        self.assertEqual((p.returncode, p.stdout, p.stderr), (0, edited + b'new', b''))
 
     def test_empty_capture_and_eof(self):
         p = terminal(b'10 PRINT "never"\nEDIT\n.END\nLIST\nRUN\n')

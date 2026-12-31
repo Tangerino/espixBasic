@@ -90,6 +90,6 @@ with tempfile.TemporaryDirectory() as directory:
     source.write_bytes(b'PRINT "oops"\x00')
     run([source], expect=1)
     source.write_bytes(b' ' * 32769)
-    run([source], expect=1)
+    run([source], output=b'')
     run([Path(directory) / 'absent.bas'], expect=1)
 print('Terminal and file tests passed')
