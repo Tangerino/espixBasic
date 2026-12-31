@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 project(espixBasic LANGUAGES C)
 
-add_executable(basic src/main.c src/terminal.c src/basic.c)
+set(basic_sources src/main.c src/terminal.c src/basic.c)
+add_executable(basic ${basic_sources})
 target_compile_features(basic PRIVATE c_std_11)
 target_compile_options(basic PRIVATE -Wall -Wextra)
 target_link_libraries(basic PRIVATE m)
@@ -19,10 +20,22 @@ if(NOT CMAKE_CROSSCOMPILING)
     if(BUILD_TESTING)
         find_package(Python3 QUIET COMPONENTS Interpreter)
         if(Python3_Interpreter_FOUND)
-            foreach(suite IN ITEMS terminal language conditionals labels)
+            foreach(suite IN ITEMS terminal language conditionals labels numeric_input program_size)
                 add_test(NAME ${suite}
                     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${suite}.py" "$<TARGET_FILE:basic>")
             endforeach()
+
+            include(CheckLinkerFlag)
+            check_linker_flag(C "LINKER:--wrap=malloc" can_wrap_malloc)
+            if(can_wrap_malloc)
+                add_executable(basic_limited_alloc ${basic_sources} tests/limited_alloc.c)
+                target_compile_features(basic_limited_alloc PRIVATE c_std_11)
+                target_link_options(basic_limited_alloc PRIVATE "LINKER:--wrap=malloc,--wrap=calloc,--wrap=realloc")
+                target_link_libraries(basic_limited_alloc PRIVATE m)
+                add_test(NAME allocation_failure
+                    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/allocation_failure.py"
+                            "$<TARGET_FILE:basic_limited_alloc>")
+            endif()
         endif()
     endif()
 endif()

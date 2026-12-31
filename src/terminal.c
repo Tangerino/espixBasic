@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 #include "basic.h"
+#include "reserve.h"
 #include "terminal.h"
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define PROGRAM_LIMIT (32u * 1024u)
 #define COMMAND_LIMIT 1024u
 #define BASIC_NAME_VERSION "ESPiXBasic 0.1.1"
 
@@ -42,24 +42,19 @@ static void clear_program(struct program *program) {
 static int replace_line(struct program *program, size_t offset, size_t removed,
                         const char *line, FILE *errors) {
     size_t added = line ? strlen(line) + 1 : 0;
-    size_t total = program->length - removed + added;
-    if (total > PROGRAM_LIMIT) {
-        fputs("Program exceeds 32 KiB\n", errors);
+    if (!added && !removed) return 0;
+    size_t remaining = program->length - removed;
+    if (added > SIZE_MAX - 1 - remaining) {
+        fputs("Out of memory\n", errors);
         return 1;
     }
-    if (!added && !removed) return 0;
-    if (total + 1 > program->capacity) {
-        size_t capacity = program->capacity ? program->capacity * 2 : 128;
-        if (capacity < total + 1) capacity = total + 1;
-        if (capacity > PROGRAM_LIMIT + 1) capacity = PROGRAM_LIMIT + 1;
-        char *larger = realloc(program->text, capacity);
-        if (!larger) {
-            fputs("Out of memory\n", errors);
-            return 1;
-        }
-        program->text = larger;
-        program->capacity = capacity;
+    size_t total = remaining + added;
+    char *larger = reserve_array(program->text, &program->capacity, total + 1, 128, 1);
+    if (!larger) {
+        fputs("Out of memory\n", errors);
+        return 1;
     }
+    program->text = larger;
     char *at = program->text + offset;
     memmove(at + added, at + removed, program->length - offset - removed);
     if (line) {
@@ -249,30 +244,29 @@ int basic_terminal_with_greeting(FILE *input, FILE *output, FILE *errors, int in
 }
 
 int basic_file(FILE *source, FILE *input, FILE *output, FILE *errors) {
-    size_t used = 0, capacity = 512;
-    char *text = malloc(capacity);
-    int c, result = 1;
-    if (!text) { fputs("Out of memory\n", errors); return 1; }
-    while ((c = fgetc(source)) != EOF) {
-        if (!c) { fputs("NUL in BASIC source\n", errors); goto done; }
-        if (used == PROGRAM_LIMIT) { fputs("Program exceeds 32 KiB\n", errors); goto done; }
-        if (used + 1 == capacity) {
-            capacity = capacity > PROGRAM_LIMIT / 2 ? PROGRAM_LIMIT + 1 : capacity * 2;
-            char *larger = realloc(text, capacity);
-            if (!larger) { fputs("Out of memory\n", errors); goto done; }
-            text = larger;
-        }
-        text[used++] = (char)c;
+    struct program program = {0};
+    char chunk[512];
+    int result = 1;
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof(chunk), source)) != 0) {
+        if (memchr(chunk, 0, n)) { fputs("NUL in BASIC source\n", errors); goto done; }
+        if (n > SIZE_MAX - 1 - program.length) { fputs("Out of memory\n", errors); goto done; }
+        char *larger = reserve_array(program.text, &program.capacity,
+                                     program.length + n + 1, 512, 1);
+        if (!larger) { fputs("Out of memory\n", errors); goto done; }
+        program.text = larger;
+        memcpy(program.text + program.length, chunk, n);
+        program.length += n;
     }
     if (ferror(source)) { fputs("BASIC source read failed\n", errors); goto done; }
-    text[used] = '\0';
+    if (program.text) program.text[program.length] = '\0';
     Basic *vm = basic_new(input, output, errors);
     if (!vm) { fputs("Out of memory\n", errors); goto done; }
     struct line_input reader = {input, NULL, 0};
     basic_set_reader(vm, read_line, &reader);
-    result = basic_run(vm, text);
+    result = basic_run(vm, program.text ? program.text : "");
     basic_free(vm);
 done:
-    free(text);
+    clear_program(&program);
     return result || ferror(output);
 }

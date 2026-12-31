@@ -5,6 +5,7 @@
  * and control-flow links below replace the MicroPython object/runtime APIs.
  */
 #include "basic.h"
+#include "reserve.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <limits.h>
@@ -21,13 +22,11 @@
 #define NEST_MAX 25
 #define EXPR_MAX 24
 #define VARS_MAX 256
-#define LABELS_MAX 1024
-#define PROGRAM_TOKENS_MAX 32768
 #ifndef BASIC_STEP_LIMIT
 #define BASIC_STEP_LIMIT 1000000u
 #endif
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
-#define NONE ((uint32_t)-1)
+#define NONE SIZE_MAX
 // Keywords, and the two delimiters that end a statement.
 enum {
     T_NONE = 0,
@@ -204,7 +203,7 @@ enum {
 
 typedef struct {
     const char *start;
-    uint32_t line, jump;
+    size_t line, jump;
     uint16_t kind, len;
 } Token;
 
@@ -219,49 +218,50 @@ typedef struct {
 } Value;
 
 typedef struct { char name[NAME_LEN_MAX + 1]; Value value; } Var;
-typedef struct { uint32_t body, end; size_t var; Number limit, step; } Loop;
-typedef struct { uint32_t condition, exits; bool block; } IfGroup;
+typedef struct { size_t body, end, var; Number limit, step; } Loop;
+typedef struct { size_t condition, exits; bool block; } IfGroup;
 
 struct Basic {
     FILE *in, *out, *err;
     int (*reader)(void *, char *, size_t);
     void *reader_context;
     jmp_buf handler;
-    uint32_t line, pc, count, cap;
+    size_t line, pc, count, cap;
     Token *tokens;
+    size_t *label_buckets;
     Var *vars;
     size_t nvars, varcap;
     Value scratch[EXPR_MAX + 1];
     size_t depth;
-    uint32_t calls[NEST_MAX];
+    size_t calls[NEST_MAX];
     size_t ncalls, nloops;
     Loop loops[NEST_MAX];
 };
 
 static _Noreturn void fail(Basic *b, const char *message) {
-    (void)fprintf(b->err, "line %lu: %s\n", (unsigned long)b->line, message);
+    (void)fprintf(b->err, "line %zu: %s\n", b->line, message);
     longjmp(b->handler, 1);
 }
 
 static void add_token(Basic *b, int kind, const char *start, size_t len) {
     if (b->count == b->cap) {
-        if (b->count == PROGRAM_TOKENS_MAX) fail(b, "program token limit exceeded");
-        uint32_t cap = b->cap ? b->cap * 2 : 32;
-        Token *p = realloc(b->tokens, cap * sizeof(*p));
+        Token *p = reserve_array(b->tokens, &b->cap, b->count + 1, 32, sizeof(*p));
         if (!p) fail(b, "out of memory");
         b->tokens = p;
-        b->cap = cap;
     }
     b->tokens[b->count++] = (Token){start, b->line, NONE, (uint16_t)kind, (uint16_t)len};
 }
 
-static void tokenize(Basic *b, const char *p) {
+static size_t tokenize(Basic *b, const char *p) {
+    size_t nlabels = 0;
     bool first = true;
     if (!strncmp(p, "\xef\xbb\xbf", 3)) p += 3;  /* UTF-8 BOM */
     while (*p && *p != 0x1a) {
         if (*p == ' ' || *p == '\t') { ++p; continue; }
         if (*p == '\r' || *p == '\n') {
-            add_token(b, T_EOL, p, 0);
+            /* Empty and comment-only lines need no separate instruction. The
+             * physical line counter still advances for subsequent diagnostics. */
+            if (!first) add_token(b, T_EOL, p, 0);
             p += (*p == '\r' && p[1] == '\n') ? 2 : 1;
             ++b->line;
             first = true;
@@ -296,6 +296,7 @@ static void tokenize(Basic *b, const char *p) {
             if (len > TOKEN_MAX) fail(b, "number too long");
             p = start + len;
             kind = first ? TK_LABEL : TK_NUMBER;
+            if (first) ++nlabels;
         } else if (is_name_start(c) || c == '$' || c == '@') {
             while (!is_delim(*p)) {
                 if (++p - start > NAME_LEN_MAX) fail(b, "name too long");
@@ -312,43 +313,66 @@ static void tokenize(Basic *b, const char *p) {
     }
     add_token(b, T_EOL, p, 0);
     add_token(b, T_FINISHED, p, 0);
+    return nlabels;
 }
 
 static bool equal_text(const Token *a, const Token *b) {
     return a->len == b->len && basic_label_equal(a->start, b->start, a->len);
 }
 
-static void close_if(Basic *b, IfGroup *g, uint32_t end) {
+static void close_if(Basic *b, IfGroup *g, size_t end) {
     if (g->condition != NONE) b->tokens[g->condition].jump = end;
-    uint32_t i = g->exits;
+    size_t i = g->exits;
     while (i != NONE) {
-        uint32_t previous = b->tokens[i].jump;
+        size_t previous = b->tokens[i].jump;
         b->tokens[i].jump = end;
         i = previous;
     }
 }
 
+/* A label's spelling is the key, including leading zeroes. Chain collisions
+ * through the label tokens themselves, keeping just one index per bucket. */
+static size_t label_bucket(const Token *t, size_t nlabels) {
+    size_t hash = 2166136261u;
+    char previous = 0;
+    for (size_t i = 0; i < t->len; ++i) {
+        char c = t->start[i];
+        hash = (hash ^ (unsigned char)to_upper(previous, c)) * 16777619u;
+        previous = c;
+    }
+    return hash % nlabels;
+}
+
+static size_t find_label(const Basic *b, const Token *name, size_t first) {
+    for (size_t j = first; j != NONE; j = b->tokens[j].jump) {
+        if (equal_text(name, &b->tokens[j])) return j;
+    }
+    return NONE;
+}
+
 /* Resolve labels and structured branches before executing the first line.
  * Labels are destinations in original source order, not sorting keys. */
-static void link_program(Basic *b) {
-    size_t nlabels = 0;
-    /* Reuse the token's jump field as a linked list for numeric labels. */
-    uint32_t first_label = NONE;
-    for (uint32_t i = 0; i < b->count; ++i) {
-        Token *t = &b->tokens[i];
-        if (t->kind != TK_LABEL) continue;
-        b->line = t->line;
-        if (++nlabels > LABELS_MAX) fail(b, "too many labels");
-        for (uint32_t j = first_label; j != NONE; j = b->tokens[j].jump)
-            if (equal_text(t, &b->tokens[j])) fail(b, "duplicate label");
-        t->jump = first_label;
-        first_label = i;
+static void link_program(Basic *b, size_t nlabels) {
+    if (nlabels) {
+        /* The existing token allocation already fits more bytes per entry. */
+        b->label_buckets = malloc(nlabels * sizeof(*b->label_buckets));
+        if (!b->label_buckets) fail(b, "out of memory");
+        for (size_t i = 0; i < nlabels; ++i) b->label_buckets[i] = NONE;
+        for (size_t i = 0; i < b->count; ++i) {
+            Token *t = &b->tokens[i];
+            if (t->kind != TK_LABEL) continue;
+            b->line = t->line;
+            size_t *head = &b->label_buckets[label_bucket(t, nlabels)];
+            if (find_label(b, t, *head) != NONE) fail(b, "duplicate label");
+            t->jump = *head;
+            *head = i;
+        }
     }
     IfGroup branches[NEST_MAX];
-    uint32_t loops[NEST_MAX];
+    size_t loops[NEST_MAX];
     size_t nbranches = 0, nloops = 0;
     int header = T_NONE;
-    for (uint32_t i = 0; i + 1 < b->count; ++i) {
+    for (size_t i = 0; i + 1 < b->count; ++i) {
         Token *t = &b->tokens[i];
         b->line = t->line;
         bool line_start = i == 0 || b->tokens[i - 1].kind == T_EOL ||
@@ -364,9 +388,9 @@ static void link_program(Basic *b) {
             case T_GOSUB: case T_GOTO: {
                 Token *name = &b->tokens[i + 1];
                 if (name->kind != TK_NUMBER) fail(b, "expected a numeric label");
-                for (uint32_t j = first_label; j != NONE; j = b->tokens[j].jump)
-                    if (equal_text(name, &b->tokens[j])) { t->jump = j + 1; break; }
-                if (t->jump == NONE) fail(b, "unknown label");
+                size_t target = nlabels ? find_label(b, name, b->label_buckets[label_bucket(name, nlabels)]) : NONE;
+                if (target == NONE) fail(b, "unknown label");
+                t->jump = target + 1;
                 break;
             }
             case T_THEN: {
@@ -765,6 +789,48 @@ static int stream_line(FILE *in, char *buf, size_t cap) {
     if (too_long || ferror(in)) return -1;
     return c != EOF || n != 0;
 }
+
+/* Numeric INPUT reads a prefix, as mpBASIC's text_to_num/parse_number do.
+ * The line is private to INPUT, so terminate the prefix in place. */
+static Number input_number(Basic *b, char *text) {
+    while (*text == ' ' || *text == '\t') ++text;
+    bool negative = *text == '-';
+    if (negative || *text == '+') ++text;
+    if (!is_digit(*text)) return integer(0);
+
+    if (text[0] == '0' && to_lower(0, text[1]) == 'x') {
+        /* At most eight hex digits. An empty 0x prefix converts to zero. */
+        if (strlen(text) > 10) text[10] = 0;
+        int64_t value = strtoll(text, NULL, 16);
+        return integer(negative ? -value : value);
+    }
+
+    char *end = text;
+    while (is_digit(*end)) ++end;
+    bool fractional = *end == '.';
+    if (fractional) {
+        ++end;
+        while (is_digit(*end)) ++end;
+    }
+    if (to_lower(0, *end) == 'e') {
+        char *digits = end + 1;
+        if (*digits == '+' || *digits == '-') ++digits;
+        if (is_digit(*digits)) {
+            end = digits + 1;
+            while (is_digit(*end)) ++end;
+            fractional = true;
+        }
+    }
+    *end = 0;
+    if (!fractional) {
+        errno = 0;
+        int64_t value = strtoll(text, NULL, 10);
+        if (errno != ERANGE) return integer(negative ? -value : value);
+    }
+    double value = strtod(text, NULL);
+    return checked_real(b, negative ? -value : value);
+}
+
 static void input(Basic *b) {
     if (b->tokens[b->pc].kind == TK_STRING) {
         Value *v = expression(b, 1);
@@ -781,14 +847,7 @@ static void input(Basic *b) {
     if (v->string) {
         strcpy(v->u.text, buf);
     } else {
-        char *end_int, *end_float;
-        errno = 0;
-        int64_t n = strtoll(buf, &end_int, 10);
-        bool exact = errno != ERANGE;
-        double f = strtod(buf, &end_float);
-        if (end_float == buf) put_num(v, integer(0));
-        else if (exact && end_int == end_float) put_num(v, integer(n));
-        else put_num(v, checked_real(b, f));
+        put_num(v, input_number(b, buf));
     }
 }
 static void assignment(Basic *b, const Token *t) {
@@ -858,7 +917,7 @@ static void change_bit(Basic *b, int op) {
 
 /* Keep the evaluator outside the setjmp frame (GCC otherwise inlines both). */
 static __attribute__((noinline)) void execute(Basic *b) {
-    uint32_t evaluate_elseif = NONE;
+    size_t evaluate_elseif = NONE;
     uint32_t steps = 0;
     b->pc = 0;
     for (;;) {
@@ -940,11 +999,15 @@ int basic_run(Basic *b, const char *source) {
         rc = 1;
     } else {
         rc = 0;
-        tokenize(b, source);
-        link_program(b);
+        size_t nlabels = tokenize(b, source);
+        link_program(b, nlabels);
+        free(b->label_buckets);
+        b->label_buckets = NULL;
         execute(b);
         if (fflush(b->out) != 0) fail(b, "output error");
     }
+    free(b->label_buckets);
+    b->label_buckets = NULL;
     free(b->tokens);
     b->tokens = NULL;
     b->cap = b->count = 0;

@@ -40,6 +40,8 @@ Labels are optional numeric tokens at the start of a physical line. `GOTO 020` t
 
 At the prompt, an unlabelled statement runs immediately. A labelled statement updates the matching label in place or appends a new line. A bare label at the prompt deletes the stored line. `LIST` shows the source, `RUN` starts it with fresh variables, `NEW` clears the program and variables, and `QUIT` exits. With redirected input, use `-i` to show prompts. Interactive programs live in RAM. On ESPiX, edit a `.bas` file to keep it between sessions.
 
+The interpreter grows its source and token storage as needed. The available heap determines how large a `.bas` file can run. Both the source and its tokens must fit at the same time, along with a temporary index for any labels. If an `EDIT` draft runs out of memory, the editor discards the draft and keeps the previous program. Individual terminal lines can contain up to 1,024 bytes.
+
 ### Startup greeting
 
 Run `./build/basic` in a terminal to see the default Phosphor greeting. The small block inside the lower half of the B represents the cursor.
@@ -106,7 +108,8 @@ Replace `PORT` with the UART bridge port, e.g. `/dev/cu.usbserial-...` on macOS.
 - Numeric and `$`-prefixed string scalars, assignment, arithmetic, comparisons, logical and bitwise operators, math functions and scalar `SETBIT`, `RESETBIT`, `TOGGLEBIT`.
 - `PRINT`, `INPUT`, `REM`, conditional blocks and inline `IF`, `FOR`/`NEXT`/`EXITFOR`, `GOTO`, `GOSUB`/`RETURN`, `END` and `EXIT`.
 - The mpBASIC conventions are intentional: `PRINT` adds a newline only when requested, comma and semicolon concatenate items, and `NEXT` stands alone.
-- The scope is the terminal dialect. Arrays, date/time words, timers and `WHEN`, gates, host extension words, GPIO, networking and the full mpBASIC library are outside this first version. Float evaluation uses C `double`; behavior can differ from single-precision MicroPython builds. The editor/file entry points limit program source to 32 KiB. Execution has a configurable `BASIC_STEP_LIMIT` (default 1,000,000) to return control after a runaway program.
+- Numeric `INPUT` reads a numeric prefix after optional spaces, tabs and a sign. A leading digit is required. For example, `0.5` yields `0.5`, while `.5`, `NaN` and `Infinity` each yield zero. `12.5kW` yields `12.5`. Hex input accepts up to eight digits after `0x`. A decimal value that overflows the native floating-point range reports a numeric error.
+- The scope is the terminal dialect. Arrays, date/time words, timers and `WHEN`, gates, host extension words, GPIO, networking and the full mpBASIC library are outside this first version. Float evaluation uses C `double`; behavior can differ from single-precision MicroPython builds. Execution has a configurable `BASIC_STEP_LIMIT` (default 1,000,000) to return control after a runaway program.
 
 ## Provenance and verification
 
