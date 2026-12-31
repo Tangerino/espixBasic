@@ -27,6 +27,8 @@ void app_main(void)
     const enum basic_greeting greeting = BASIC_GREETING_COMPACT;
 #elif defined(CONFIG_ESPIXBASIC_GREETING_FRIENDLY)
     const enum basic_greeting greeting = BASIC_GREETING_FRIENDLY;
+#elif defined(CONFIG_ESPIXBASIC_GREETING_PHOSPHOR)
+    const enum basic_greeting greeting = BASIC_GREETING_PHOSPHOR;
 #elif defined(CONFIG_ESPIXBASIC_GREETING_OFF)
     const enum basic_greeting greeting = BASIC_GREETING_OFF;
 #else

@@ -14,6 +14,7 @@ static bool read_greeting(const char *style, enum basic_greeting *greeting) {
         {"classic", BASIC_GREETING_CLASSIC},
         {"compact", BASIC_GREETING_COMPACT},
         {"friendly", BASIC_GREETING_FRIENDLY},
+        {"phosphor", BASIC_GREETING_PHOSPHOR},
         {"off", BASIC_GREETING_OFF}
     };
     for (size_t i = 0; i < sizeof(styles) / sizeof(styles[0]); ++i) {
@@ -29,7 +30,7 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
         fputs(usage, stdout);
         puts("Use -i to force interactive prompts.\n"
-             "Startup greetings: classic (default), compact, friendly, off.");
+             "Startup greetings: classic (default), compact, friendly, phosphor, off.");
         return 0;
     }
 
@@ -45,7 +46,7 @@ int main(int argc, char **argv) {
             if (*style == '=') ++style;
             else if (++i < argc) style = argv[i];
             if (!read_greeting(style, &greeting)) {
-                fputs("--greeting needs one of: classic, compact, friendly, off\n", stderr);
+                fputs("--greeting needs one of: classic, compact, friendly, phosphor, off\n", stderr);
                 return 2;
             }
         } else if (!path) {

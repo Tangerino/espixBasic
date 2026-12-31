@@ -8,7 +8,7 @@
 
 #define PROGRAM_LIMIT (32u * 1024u)
 #define COMMAND_LIMIT 1024u
-#define BASIC_NAME_VERSION "espixBasic 0.1.1"
+#define BASIC_NAME_VERSION "ESPiXBasic 0.1.1"
 
 static const char help[] =
     "Enter a statement to execute it now.\n"
@@ -141,6 +141,16 @@ static void print_greeting(FILE *output, enum basic_greeting greeting) {
             break;
         case BASIC_GREETING_FRIENDLY:
             fputs("Welcome to " BASIC_NAME_VERSION "!\nTry PRINT 6 * 7, \"\\n\"\n", output);
+            break;
+        case BASIC_GREETING_PHOSPHOR:
+            fputs("##########\n"
+                  "###     ###\n"
+                  "###     ###\n"
+                  "##########\n"
+                  "### ##  ###\n"
+                  "###     ###\n"
+                  "##########\n"
+                  BASIC_NAME_VERSION "\n", output);
             break;
         case BASIC_GREETING_OFF:
             break;

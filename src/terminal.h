@@ -9,7 +9,8 @@ enum basic_greeting {
     BASIC_GREETING_CLASSIC,
     BASIC_GREETING_COMPACT,
     BASIC_GREETING_FRIENDLY,
-    BASIC_GREETING_OFF
+    BASIC_GREETING_OFF,
+    BASIC_GREETING_PHOSPHOR
 };
 
 int basic_terminal_with_greeting(FILE *input, FILE *output, FILE *errors, int interactive,

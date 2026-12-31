@@ -30,11 +30,18 @@ run(data=b'x' * 1025 + b'\nPRINT "alive"\n', expect=1, output=b'alive')
 run(data=b'PRINT "x"\x00junk\nPRINT "ok"\n', expect=1, output=b'ok')
 run(data='PRINT "café\x7fA"\n'.encode(), output=b'cafA')
 # The greeting appears once per interactive session. RUN and NEW only show prompts.
-version = b'espixBasic 0.1.1'
+version = b'ESPiXBasic 0.1.1'
 greetings = {
     'classic': version + b'\nType HELP for commands.\n',
     'compact': version + b'\n',
     'friendly': b'Welcome to ' + version + b'!\nTry PRINT 6 * 7, "\\n"\n',
+    'phosphor': (b'##########\n'
+                 b'###     ###\n'
+                 b'###     ###\n'
+                 b'##########\n'
+                 b'### ##  ###\n'
+                 b'###     ###\n'
+                 b'##########\n' + version + b'\n'),
     'off': b'',
 }
 interactive_input = b'RUN\nNEW\nQUIT\n'
@@ -49,14 +56,15 @@ for style, greeting in greetings.items():
 
 # A real TTY selects interactive mode without -i.
 if hasattr(os, 'openpty'):
-    master, slave = os.openpty()
-    try:
-        os.write(master, b'QUIT\n')
-        p = subprocess.run([BASIC, '--greeting', 'compact'], stdin=slave, capture_output=True, timeout=8)
-        assert (p.returncode, p.stdout, p.stderr) == (0, greetings['compact'] + b'READY> ', b'')
-    finally:
-        os.close(slave)
-        os.close(master)
+    for style, greeting in greetings.items():
+        master, slave = os.openpty()
+        try:
+            os.write(master, b'QUIT\n')
+            p = subprocess.run([BASIC, '--greeting', style], stdin=slave, capture_output=True, timeout=8)
+            assert (p.returncode, p.stdout, p.stderr) == (0, greeting + b'READY> ', b''), style
+        finally:
+            os.close(slave)
+            os.close(master)
 
 run(['-i', '--greeting', 'friendly'], b'PRINT 6 * 7, "\\n"\nQUIT\n',
     output=greetings['friendly'] + b'READY> 42\nREADY> ')

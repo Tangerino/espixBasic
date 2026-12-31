@@ -1,4 +1,4 @@
-menu "espixBasic terminal"
+menu "ESPiXBasic terminal"
 
     choice ESPIXBASIC_GREETING
         prompt "Startup greeting"
@@ -14,6 +14,9 @@ menu "espixBasic terminal"
 
         config ESPIXBASIC_GREETING_FRIENDLY
             bool "Friendly (welcome and a BASIC example)"
+
+        config ESPIXBASIC_GREETING_PHOSPHOR
+            bool "Phosphor (pixel B, name and version)"
 
         config ESPIXBASIC_GREETING_OFF
             bool "Off (prompt only)"

@@ -1,12 +1,8 @@
-# espixBasic
+# ESPiXBasic
+
+<img src="docs/logos/phosphor.webp" width="360" alt="Phosphor logo, a green pixel B with a block cursor above the ESPiXBasic wordmark">
 
 A native terminal BASIC for [ESPiX](https://github.com/RoanBrand/espix), derived from [Carlos Tangerino's mpBASIC](https://github.com/Tangerino/mpBASIC/tree/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc). The C executable `basic` interprets `.bas` source. The interpreter, scalar values, expression evaluator, I/O and control flow run without a Python runtime or `.mpy` files. The same core also builds as a standalone ESP-IDF UART application.
-
-## Logo options
-
-| Phosphor | Loopback | Fold |
-|:---:|:---:|:---:|
-| ![Pixelated green B with a block cursor above the espixBasic wordmark](docs/logos/phosphor.webp) | ![Copper B shaped like a circuit trace with two solder pads above the espixBasic wordmark](docs/logos/loopback.webp) | ![Coral and cream ribbon folded into a B above the espixBasic wordmark on blue](docs/logos/fold.webp) |
 
 ## Run on your computer
 
@@ -40,11 +36,17 @@ At the prompt, an unlabelled statement runs immediately. A labelled statement up
 
 ### Startup greeting
 
-Run `basic --greeting friendly` to start an interactive session with a first command to try:
+Run `./build/basic --greeting phosphor` to see the logo in an interactive terminal. The small block inside the lower half of the B represents the cursor.
 
 ```text
-Welcome to espixBasic 0.1.1!
-Try PRINT 6 * 7, "\n"
+##########
+###     ###
+###     ###
+##########
+### ##  ###
+###     ###
+##########
+ESPiXBasic 0.1.1
 READY>
 ```
 
@@ -53,6 +55,7 @@ READY>
 | `classic` (default) | Name, version and a hint to type `HELP` |
 | `compact` | Name and version on one line |
 | `friendly` | Welcome and a BASIC command that prints 42 |
+| `phosphor` | ASCII logo, name and version |
 | `off` | Only the `READY>` prompt |
 
 Files and piped commands run silently apart from the program's own output and diagnostics. Use `-i` to request prompts when redirecting terminal input. For standalone firmware, select the greeting in [ESP-IDF menuconfig](ports/espidf/README.md).
