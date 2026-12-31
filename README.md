@@ -1,4 +1,6 @@
-# espixBasic
+# ESPiXBasic
+
+<img src="docs/logos/phosphor.webp" width="360" alt="Phosphor logo, a green pixel B with a block cursor above the ESPiXBasic wordmark">
 
 A native terminal BASIC for [ESPiX](https://github.com/RoanBrand/espix), derived from [Carlos Tangerino's mpBASIC](https://github.com/Tangerino/mpBASIC/tree/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc). The C executable `basic` interprets `.bas` source. The interpreter, scalar values, expression evaluator, I/O and control flow run without a Python runtime or `.mpy` files. The same core also builds as a standalone ESP-IDF UART application.
 
