@@ -2,6 +2,12 @@
 
 A native terminal BASIC for [ESPiX](https://github.com/RoanBrand/espix), derived from [Carlos Tangerino's mpBASIC](https://github.com/Tangerino/mpBASIC/tree/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc). The C executable `basic` interprets `.bas` source. The interpreter, scalar values, expression evaluator, I/O and control flow run without a Python runtime or `.mpy` files. The same core also builds as a standalone ESP-IDF UART application.
 
+## Logo options
+
+| Phosphor | Loopback | Fold |
+|:---:|:---:|:---:|
+| ![Pixelated green B with a block cursor above the espixBasic wordmark](docs/logos/phosphor.webp) | ![Copper B shaped like a circuit trace with two solder pads above the espixBasic wordmark](docs/logos/loopback.webp) | ![Coral and cream ribbon folded into a B above the espixBasic wordmark on blue](docs/logos/fold.webp) |
+
 ## Run on your computer
 
 From the repository root, with CMake 3.22+ and a C compiler (GCC or Clang):
@@ -31,6 +37,25 @@ RUN
 Labels are optional numeric tokens at the start of a physical line. `GOTO 020` targets `020`, which is distinct from `20`. Hexadecimal labels ignore letter case. A label may occupy a line by itself in a file or in `EDIT`. The interpreter executes the source in the order written, including lines with labels.
 
 At the prompt, an unlabelled statement runs immediately. A labelled statement updates the matching label in place or appends a new line. A bare label at the prompt deletes the stored line. `LIST` shows the source, `RUN` starts it with fresh variables, `NEW` clears the program and variables, and `QUIT` exits. With redirected input, use `-i` to show prompts. Interactive programs live in RAM. On ESPiX, edit a `.bas` file to keep it between sessions.
+
+### Startup greeting
+
+Run `basic --greeting friendly` to start an interactive session with a first command to try:
+
+```text
+Welcome to espixBasic 0.1.1!
+Try PRINT 6 * 7, "\n"
+READY>
+```
+
+| Option | What appears before the first prompt |
+|---|---|
+| `classic` (default) | Name, version and a hint to type `HELP` |
+| `compact` | Name and version on one line |
+| `friendly` | Welcome and a BASIC command that prints 42 |
+| `off` | Only the `READY>` prompt |
+
+Files and piped commands run silently apart from the program's own output and diagnostics. Use `-i` to request prompts when redirecting terminal input. For standalone firmware, select the greeting in [ESP-IDF menuconfig](ports/espidf/README.md).
 
 ## Run on ESPiX
 

@@ -1,0 +1,22 @@
+menu "espixBasic terminal"
+
+    choice ESPIXBASIC_GREETING
+        prompt "Startup greeting"
+        default ESPIXBASIC_GREETING_CLASSIC
+        help
+            Select the text printed before the first READY> prompt on the UART.
+
+        config ESPIXBASIC_GREETING_CLASSIC
+            bool "Classic (name, version and HELP hint)"
+
+        config ESPIXBASIC_GREETING_COMPACT
+            bool "Compact (name and version)"
+
+        config ESPIXBASIC_GREETING_FRIENDLY
+            bool "Friendly (welcome and a BASIC example)"
+
+        config ESPIXBASIC_GREETING_OFF
+            bool "Off (prompt only)"
+    endchoice
+
+endmenu

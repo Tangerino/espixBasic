@@ -8,6 +8,7 @@
 
 #define PROGRAM_LIMIT (32u * 1024u)
 #define COMMAND_LIMIT 1024u
+#define BASIC_NAME_VERSION "espixBasic 0.1.1"
 
 static const char help[] =
     "Enter a statement to execute it now.\n"
@@ -130,7 +131,28 @@ static int read_line(void *context, char *line, size_t capacity) {
     return c == EOF && n == 0 ? 0 : 1;
 }
 
+static void print_greeting(FILE *output, enum basic_greeting greeting) {
+    switch (greeting) {
+        case BASIC_GREETING_CLASSIC:
+            fputs(BASIC_NAME_VERSION "\nType HELP for commands.\n", output);
+            break;
+        case BASIC_GREETING_COMPACT:
+            fputs(BASIC_NAME_VERSION "\n", output);
+            break;
+        case BASIC_GREETING_FRIENDLY:
+            fputs("Welcome to " BASIC_NAME_VERSION "!\nTry PRINT 6 * 7, \"\\n\"\n", output);
+            break;
+        case BASIC_GREETING_OFF:
+            break;
+    }
+}
+
 int basic_terminal(FILE *input, FILE *output, FILE *errors, int interactive) {
+    return basic_terminal_with_greeting(input, output, errors, interactive, BASIC_GREETING_CLASSIC);
+}
+
+int basic_terminal_with_greeting(FILE *input, FILE *output, FILE *errors, int interactive,
+                                 enum basic_greeting greeting) {
     Basic *vm = basic_new(input, output, errors);
     char *line = malloc(COMMAND_LIMIT + 1);
     if (!vm || !line) {
@@ -139,7 +161,7 @@ int basic_terminal(FILE *input, FILE *output, FILE *errors, int interactive) {
         free(line);
         return 1;
     }
-    if (interactive) fputs("espixBasic 0.1.1\nType HELP for commands.\n", output);
+    if (interactive) print_greeting(output, greeting);
     struct program program = {0}, draft = {0};
     bool entering = false, draft_failed = false;
     int status = 0;

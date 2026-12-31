@@ -1,18 +1,70 @@
 /* SPDX-License-Identifier: MIT */
 #include "terminal.h"
+#include <stdbool.h>
 #include <string.h>
 #include <unistd.h>
 
+static const char usage[] = "Usage: basic [--greeting STYLE] [-i | file.bas]\n";
+
+static bool read_greeting(const char *style, enum basic_greeting *greeting) {
+    static const struct {
+        const char *name;
+        enum basic_greeting value;
+    } styles[] = {
+        {"classic", BASIC_GREETING_CLASSIC},
+        {"compact", BASIC_GREETING_COMPACT},
+        {"friendly", BASIC_GREETING_FRIENDLY},
+        {"off", BASIC_GREETING_OFF}
+    };
+    for (size_t i = 0; i < sizeof(styles) / sizeof(styles[0]); ++i) {
+        if (strcmp(style, styles[i].name) == 0) {
+            *greeting = styles[i].value;
+            return true;
+        }
+    }
+    return false;
+}
+
 int main(int argc, char **argv) {
-    if (argc == 1) return basic_terminal(stdin, stdout, stderr, isatty(STDIN_FILENO));
-    if (argc == 2 && strcmp(argv[1], "-i") == 0) return basic_terminal(stdin, stdout, stderr, 1);
     if (argc == 2 && strcmp(argv[1], "--help") == 0) {
-        puts("Usage: basic [-i | file.bas]\nInteractive terminal or BASIC source file. Use -i to force prompts.");
+        fputs(usage, stdout);
+        puts("Use -i to force interactive prompts.\n"
+             "Startup greetings: classic (default), compact, friendly, off.");
         return 0;
     }
-    if (argc != 2) { fputs("Usage: basic [-i | file.bas]\n", stderr); return 2; }
-    FILE *source = fopen(argv[1], "rb");
-    if (!source) { perror(argv[1]); return 1; }
+
+    enum basic_greeting greeting = BASIC_GREETING_CLASSIC;
+    const char *path = NULL;
+    bool force_interactive = false;
+    for (int i = 1; i < argc; ++i) {
+        const char *arg = argv[i];
+        if (strcmp(arg, "-i") == 0) {
+            force_interactive = true;
+        } else if (strcmp(arg, "--greeting") == 0 || strncmp(arg, "--greeting=", 11) == 0) {
+            const char *style = arg + strlen("--greeting");
+            if (*style == '=') ++style;
+            else if (++i < argc) style = argv[i];
+            if (!read_greeting(style, &greeting)) {
+                fputs("--greeting needs one of: classic, compact, friendly, off\n", stderr);
+                return 2;
+            }
+        } else if (!path) {
+            path = arg;
+        } else {
+            fputs(usage, stderr);
+            return 2;
+        }
+    }
+    if (!path) {
+        int interactive = force_interactive || isatty(STDIN_FILENO);
+        return basic_terminal_with_greeting(stdin, stdout, stderr, interactive, greeting);
+    }
+    if (force_interactive) {
+        fputs(usage, stderr);
+        return 2;
+    }
+    FILE *source = fopen(path, "rb");
+    if (!source) { perror(path); return 1; }
     int status = basic_file(source, stdin, stdout, stderr);
     fclose(source);
     return status;
