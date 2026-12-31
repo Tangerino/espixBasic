@@ -2,7 +2,7 @@ menu "ESPiXBasic terminal"
 
     choice ESPIXBASIC_GREETING
         prompt "Startup greeting"
-        default ESPIXBASIC_GREETING_CLASSIC
+        default ESPIXBASIC_GREETING_PHOSPHOR
         help
             Select the text printed before the first READY> prompt on the UART.
 

@@ -27,12 +27,12 @@ void app_main(void)
     const enum basic_greeting greeting = BASIC_GREETING_COMPACT;
 #elif defined(CONFIG_ESPIXBASIC_GREETING_FRIENDLY)
     const enum basic_greeting greeting = BASIC_GREETING_FRIENDLY;
-#elif defined(CONFIG_ESPIXBASIC_GREETING_PHOSPHOR)
-    const enum basic_greeting greeting = BASIC_GREETING_PHOSPHOR;
+#elif defined(CONFIG_ESPIXBASIC_GREETING_CLASSIC)
+    const enum basic_greeting greeting = BASIC_GREETING_CLASSIC;
 #elif defined(CONFIG_ESPIXBASIC_GREETING_OFF)
     const enum basic_greeting greeting = BASIC_GREETING_OFF;
 #else
-    const enum basic_greeting greeting = BASIC_GREETING_CLASSIC;
+    const enum basic_greeting greeting = BASIC_GREETING_DEFAULT;
 #endif
     basic_terminal_with_greeting(stdin, stdout, stderr, BASIC_TERMINAL_UART, greeting);
 }

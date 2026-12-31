@@ -11,8 +11,8 @@ BASIC = str(Path(sys.argv[1]).resolve())
 COUNT = Path(__file__).resolve().parents[1] / "examples" / "count.bas"
 
 
-def run(args=(), data=b"", expect=0, output=None):
-    p = subprocess.run([BASIC, *args], input=data, capture_output=True, timeout=8)
+def run(args=(), data=b"", expect=0, output=None, cwd=None):
+    p = subprocess.run([BASIC, *args], input=data, cwd=cwd, capture_output=True, timeout=8)
     assert (p.returncode == 0) == (expect == 0), (args, p.returncode, p.stdout, p.stderr)
     if output is not None:
         assert p.stdout == output, (args, p.stdout, output, p.stderr)
@@ -46,8 +46,8 @@ greetings = {
 }
 interactive_input = b'RUN\nNEW\nQUIT\n'
 prompts = b'READY> ' * 3
-run(['-i'], interactive_input, output=greetings['classic'] + prompts)
-assert b'HELP' in run(['-i'], b'HELP\nQUIT\n').stdout
+run(['-i'], interactive_input, output=greetings['phosphor'] + prompts)
+assert b'LIST  display the stored program\n' in run(['-i'], b'HELP\nQUIT\n').stdout
 for style, greeting in greetings.items():
     run(['--greeting', style, '-i'], interactive_input, output=greeting + prompts)
     run(['-i', '--greeting=' + style], b'QUIT\n', output=greeting + b'READY> ')
@@ -56,12 +56,14 @@ for style, greeting in greetings.items():
 
 # A real TTY selects interactive mode without -i.
 if hasattr(os, 'openpty'):
-    for style, greeting in greetings.items():
+    sessions = [([], greetings['phosphor'])]
+    sessions.extend((['--greeting', style], greeting) for style, greeting in greetings.items())
+    for args, greeting in sessions:
         master, slave = os.openpty()
         try:
             os.write(master, b'QUIT\n')
-            p = subprocess.run([BASIC, '--greeting', style], stdin=slave, capture_output=True, timeout=8)
-            assert (p.returncode, p.stdout, p.stderr) == (0, greeting + b'READY> ', b''), style
+            p = subprocess.run([BASIC, *args], stdin=slave, capture_output=True, timeout=8)
+            assert (p.returncode, p.stdout, p.stderr) == (0, greeting + b'READY> ', b''), args
         finally:
             os.close(slave)
             os.close(master)
@@ -72,9 +74,14 @@ for args in (['--greeting'], ['--greeting='], ['--greeting', 'unknown'], ['--gre
     failure = run(args, expect=2, output=b'')
     assert failure.returncode == 2 and b'--greeting' in failure.stderr, (args, failure)
 help_text = run(['--help']).stdout
+assert b'phosphor (default)' in help_text
 assert b'--greeting' in help_text and all(name.encode() in help_text for name in greetings)
 
 with tempfile.TemporaryDirectory() as directory:
+    option_name = Path(directory) / '--greeting=classic'
+    option_name.write_text('PRINT "from file"\n', encoding='utf-8')
+    run(['--', option_name.name], cwd=directory, output=b'from file')
+    run(['--greeting', 'off', '--', option_name.name], cwd=directory, output=b'from file')
     source = Path(directory) / 'program.bas'
     source.write_bytes(b'GOSUB 10\r\nEND\r\n10 PRINT "ok"\r\nRETURN\r\n')
     run([source], output=b'ok')

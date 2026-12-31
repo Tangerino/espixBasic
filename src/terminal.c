@@ -158,7 +158,7 @@ static void print_greeting(FILE *output, enum basic_greeting greeting) {
 }
 
 int basic_terminal(FILE *input, FILE *output, FILE *errors, int interactive) {
-    return basic_terminal_with_greeting(input, output, errors, interactive, BASIC_GREETING_CLASSIC);
+    return basic_terminal_with_greeting(input, output, errors, interactive, BASIC_GREETING_DEFAULT);
 }
 
 int basic_terminal_with_greeting(FILE *input, FILE *output, FILE *errors, int interactive,
