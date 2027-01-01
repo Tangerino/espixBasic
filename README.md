@@ -4,6 +4,8 @@
 
 ESPiXBasic brings BASIC to the [ESPiX](https://github.com/RoanBrand/espix) terminal. The native C executable `basic` runs `.bas` programs. The same interpreter can boot directly to a UART prompt as standalone ESP-IDF firmware.
 
+Start with the [user guide](docs/user-guide.md) for a first session, editing, board setup and troubleshooting. The [language reference](docs/language-reference.md) covers syntax, operators, statements and limits.
+
 ## From WizScript to ESPiXBasic
 
 In 1996, Carlos Tangerino wrote **WizScript** at his company, **NOVA Sistemas**, for the **Wizcon** industrial SCADA system. Plant operators could write short BASIC programs that reacted to process values and updated their screens. The change log at the top of `script.c` records the first release on **23 October 1996**, along with the implementation of `IF`, `ELSE` and `ENDIF`. [Original C source](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/legacy/script.c#L1-L9)
@@ -36,7 +38,7 @@ RUN
 
 `EDIT` starts a fresh draft. Type or paste the program in execution order, then enter `.END` to replace the stored program or `.CANCEL` to discard the draft. A `.bas` file contains only the program between these editor commands.
 
-Labels are optional numeric tokens at the start of a physical line. `GOTO 020` targets `020`, which is distinct from `20`. Hexadecimal labels ignore letter case. A label may occupy a line by itself in a file or in `EDIT`. The interpreter executes the source in the order written, including lines with labels.
+Labels are optional and programs run in source order. Define a named label at the start of a line, for example `show_help:`, and use its name in `GOSUB show_help` or `GOTO show_help`. Names are case-insensitive. Numeric labels also work. `GOTO 020` targets `020`, which is distinct from `20`. Either kind of label may occupy a line by itself in a file or in `EDIT`.
 
 At the prompt, an unlabelled statement runs immediately. A labelled statement updates the matching label in place or appends a new line. A bare label at the prompt deletes the stored line. `LIST` shows the source, `RUN` starts it with fresh variables, `NEW` clears the program and variables, and `QUIT` exits. With redirected input, use `-i` to show prompts. Interactive programs live in RAM. On ESPiX, edit a `.bas` file to keep it between sessions.
 
@@ -65,6 +67,31 @@ READY>
 | `off` | Only the `READY>` prompt |
 
 Select another style with `./build/basic --greeting STYLE`, for example `--greeting off` to start at the prompt. Files and piped commands run silently apart from the program's own output and diagnostics. Use `-i` to request prompts when redirecting terminal input. For standalone firmware, select the greeting in [ESP-IDF menuconfig](ports/espidf/README.md).
+
+### Play Frost Watch
+
+Midnight in a hillside greenhouse. You have six hours and three battery charges to keep the seedlings between 4 and 10 °C. Pick a station, read the forecast and set the thermostat before each hour. The valley floor and the hillside have different weather. On the valley floor, try reaching dawn with a charge to spare.
+
+```sh
+./build/basic examples/frost_watch.bas
+```
+
+The game uses English prompts and fits a 40-column terminal. Build the interpreter from this revision to use the named labels in the listing. Enter `?` at the thermostat prompt for help, or `0` at either prompt to leave. On the standalone UART console, type `EDIT`, paste the listing, enter `.END` on its own line, then type `RUN`. Each turn samples the temperature and applies the half-degree control band from Carlos Tangerino's mpBASIC thermostat. [Game listing](examples/frost_watch.bas) · [Original thermostat](https://github.com/Tangerino/mpBASIC/blob/4d816b4dc935b0b8f32deef3d24a2dcca25f5bfc/examples/thermostat.bas)
+
+### Play two terminal classics
+
+| Game | Players | At the keyboard |
+|---|---|---|
+| [Tic-Tac-Toe](examples/tic_tac_toe.bas) | Two, sharing the terminal | Choose an empty square from 1 to 9. Complete a row, column or diagonal. |
+| [Hangman](examples/hangman.bas) | One | Choose a word card and uncover it one letter at a time. Six different wrong letters end the round. |
+
+Run `./build/basic examples/tic_tac_toe.bas` or `./build/basic examples/hangman.bas`. Both listings are original implementations of traditional games. Like Frost Watch, they use named labels and work in the UART editor.
+
+### From the microcomputer magazines
+
+*Time Designs Magazine* published Albert Rodriguez's BASIC listing for *ZX81 Tic-Tac-Toe* in May/June 1987. The Spanish magazine *MSX Club* published *Ahorcado* (Hangman) in June 1985. The ZX81 also had a Hangman cassette published by Softsync in 1982. [Time Designs archive](https://timexsinclair.com/article/programming-concepts-2/index.html) · [MSX Resources](https://msxresources.wordpress.com/2012/06/14/jogos-em-basic-do-msx-blue-vi/) · [ZX81 cassette catalogue](https://zx81stuff.org.uk/zx81/tape/Hangman)
+
+For a Brazilian example, *A Lenda da Gávea* (ZX Spectrum, 1987, and MSX, 1988) took players exploring Rio's Pedra da Gávea with illustrations and Portuguese text. On the Commodore 64, *Lemonade* (1982) used the weather forecast to guide the player's weekly purchases. [Spectrum reissue](https://teknamic.itch.io/a-lenda-da-gavea) · [MSX catalogue](https://bdjogos.com.br/jogo.php?id=23092) · [Commodore 64 catalogue](https://www.mobygames.com/game/63033/lemonade/)
 
 ## Run on ESPiX
 

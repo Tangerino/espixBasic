@@ -18,6 +18,7 @@ static const char help[] =
     "NEW   clear the stored program and variables\n"
     "HELP  show commands\n"
     "QUIT  leave BASIC\n"
+    "Use a label such as start: or 020. Jump with GOTO start or GOTO 020.\n"
     "At READY, a labelled line replaces its match or appends; a bare label deletes it.\n"
     "In EDIT, labels are optional and every line is kept, including a bare label.\n";
 
@@ -85,7 +86,7 @@ static int edit_label(struct program *program, const char *line,
         if (pos == 0 && strncmp(stored, "\xef\xbb\xbf", 3) == 0) stored += 3;
         while (*stored == ' ' || *stored == '\t') ++stored;
         size_t span = (size_t)(strchr(start, '\n') - start) + 1;
-        if (basic_label_length(stored) == label_size && basic_label_equal(stored, label, label_size))
+        if (basic_label_prefix_length(stored) == label_size && basic_label_equal(stored, label, label_size))
             return replace_line(program, pos, span, replacement, errors);
         pos += span;
     }
@@ -221,7 +222,7 @@ int basic_terminal_with_greeting(FILE *input, FILE *output, FILE *errors, int in
             continue;
         }
         if (!*cmd) continue;
-        size_t label_size = basic_label_length(cmd);
+        size_t label_size = basic_label_prefix_length(cmd);
         result = 0;
         if (label_size) result = edit_label(&program, line, cmd, label_size, errors);
         else if (command_is(cmd, "EDIT")) {

@@ -191,6 +191,34 @@ static uint8_t kw_lookup(const char *s, size_t len) {
     return T_NONE;
 }
 
+/* A named declaration has an ASCII identifier and an adjacent colon. The
+ * boundary after ':' preserves existing identifiers such as A:B, and a
+ * following '=' still assigns to the legacy variable A:. A negative length
+ * identifies a declaration that uses a reserved keyword. */
+static int named_label_length(const char *text) {
+    if (!is_alpha(*text) && *text != '_') return 0;
+    int len = 1;
+    while (is_alpha(text[len]) || is_digit(text[len]) || text[len] == '_') {
+        if (len == NAME_LEN_MAX) return 0;
+        ++len;
+    }
+    if (text[len] != ':') return 0;
+    const char *body = text + len + 1;
+    if (*body == ' ' || *body == '\t') {
+        do { ++body; } while (*body == ' ' || *body == '\t');
+        if (*body == '=') return 0;
+    } else if (*body && *body != '\r' && *body != '\n' && *body != 0x1a) {
+        return 0;
+    }
+    return kw_lookup(text, (size_t)len) == T_NONE ? len : -1;
+}
+
+size_t basic_label_prefix_length(const char *text) {
+    if (is_digit(*text)) return basic_label_length(text);
+    int len = named_label_length(text);
+    return len > 0 ? (size_t)len + 1 : 0;
+}
+
 
 enum {
     TK_NAME = 256, TK_NUMBER, TK_STRING, TK_LABEL,
@@ -269,6 +297,8 @@ static void tokenize(Basic *b, const char *p) {
         }
         const char *start = p++;
         char c = *start;
+        int named_len = first ? named_label_length(start) : 0;
+        if (named_len < 0) fail(b, "reserved keyword cannot be a label");
         int kind;
         if (is_opchar(c)) {
             kind = PUN(c);
@@ -291,8 +321,8 @@ static void tokenize(Basic *b, const char *p) {
             }
             ++p;
             kind = TK_STRING;
-        } else if (is_digit(c)) {
-            size_t len = basic_label_length(start);
+        } else if (is_digit(c) || named_len) {
+            size_t len = named_len ? (size_t)named_len : basic_label_length(start);
             if (len > TOKEN_MAX) fail(b, "number too long");
             p = start + len;
             kind = first ? TK_LABEL : TK_NUMBER;
@@ -308,6 +338,7 @@ static void tokenize(Basic *b, const char *p) {
             if (!kind) kind = TK_NAME;
         } else fail(b, "invalid token");
         add_token(b, kind, start, (size_t)(p - start));
+        if (named_len) ++p;  /* ':' is part of the declaration, not the name. */
         first = false;
     }
     add_token(b, T_EOL, p, 0);
@@ -332,7 +363,7 @@ static void close_if(Basic *b, IfGroup *g, uint32_t end) {
  * Labels are destinations in original source order, not sorting keys. */
 static void link_program(Basic *b) {
     size_t nlabels = 0;
-    /* Reuse the token's jump field as a linked list for numeric labels. */
+    /* Reuse the token's jump field as a linked list for labels. */
     uint32_t first_label = NONE;
     for (uint32_t i = 0; i < b->count; ++i) {
         Token *t = &b->tokens[i];
@@ -363,7 +394,11 @@ static void link_program(Basic *b) {
                 break;
             case T_GOSUB: case T_GOTO: {
                 Token *name = &b->tokens[i + 1];
-                if (name->kind != TK_NUMBER) fail(b, "expected a numeric label");
+                if (name->kind != TK_NUMBER && name->kind != TK_NAME) fail(b, "expected a label");
+                if (name->kind == TK_NAME) {
+                    int after = b->tokens[i + 2].kind;
+                    if (after != T_EOL && after != T_ELSE) fail(b, "expected a single named label");
+                }
                 for (uint32_t j = first_label; j != NONE; j = b->tokens[j].jump)
                     if (equal_text(name, &b->tokens[j])) { t->jump = j + 1; break; }
                 if (t->jump == NONE) fail(b, "unknown label");
