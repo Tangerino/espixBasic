@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+from string import ascii_lowercase
 import subprocess
 import sys
 import unittest
@@ -48,8 +49,15 @@ class Hangman(unittest.TestCase):
         self.assertIn('Wrong letters: z\n', text)
         self.assertTrue(text.endswith('You won! The word was LEVEL.\n'))
 
+    def test_entire_alphabet_is_case_insensitive(self):
+        for letter in ascii_lowercase:
+            with self.subTest(letter=letter):
+                text = play('1', letter, letter.upper(), '0')
+                self.assertEqual(text.count('Already guessed.'), 1)
+                self.assertEqual(boards(text)[-1][1], '0' if letter in 'level' else '1')
+
     def test_invalid_input_spends_no_guess(self):
-        invalid = ['', '5', 'AB', 'a ', ' R', '?', 'á']
+        invalid = ['', '5', 'AB', 'a ', ' R', '?', '@', '[', 'Ze', 'á', 'ß']
         text = play('10', '3', *invalid, 'p', 'o', 'y')
         self.assertIn('Choose 1, 2 or 3.', text)
         self.assertEqual(text.count('Enter one letter from A to Z.'), len(invalid))

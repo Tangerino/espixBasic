@@ -570,6 +570,13 @@ static size_t variable(Basic *b, const Token *t) {
     else put_num(&b->vars[i].value, integer(0));
     return i;
 }
+static size_t string_variable(Basic *b) {
+    const Token *name = &b->tokens[b->pc++];
+    if (name->kind != TK_NAME || name->start[0] != '$' || b->tokens[b->pc].kind == PUN('(')) {
+        fail(b, "string variable expected");
+    }
+    return variable(b, name);
+}
 static void expect(Basic *b, int kind, const char *msg) {
     if (b->tokens[b->pc].kind != kind) fail(b, msg);
     ++b->pc;
@@ -779,6 +786,55 @@ static void value_list(Basic *b, char *dest) {
     } while (list_separator(b));
 }
 
+/* An ASCII character or a complete UTF-8 sequence. A broken byte occupies
+ * one character position and is shown as '?' in a MID result. */
+static size_t utf8_width(const unsigned char *p, size_t remaining) {
+    unsigned char lead = *p;
+    if (lead < 0x80) return 1;
+    if (lead < 0xc2 || lead > 0xf4) return 0;
+    size_t width = lead < 0xe0 ? 2 : (lead < 0xf0 ? 3 : 4);
+    if (width > remaining) return 0;
+    for (size_t i = 1; i < width; ++i) {
+        if ((p[i] & 0xc0) != 0x80) return 0;
+    }
+    if ((lead == 0xe0 && p[1] < 0xa0) || (lead == 0xed && p[1] >= 0xa0) ||
+        (lead == 0xf0 && p[1] < 0x90) || (lead == 0xf4 && p[1] >= 0x90)) return 0;
+    return width;
+}
+
+static void mid_string(Basic *b) {
+    size_t dest = string_variable(b);
+    expect(b, PUN(','), "MID expects a comma");
+    /* Later expressions reuse scratch storage and can grow the variable table. */
+    Value source = *expression(b, 1);
+    expect(b, PUN(','), "MID expects a comma");
+    double first = trunc(floating(numeric(b, expression(b, 1))));
+    expect(b, PUN(','), "MID expects a comma");
+    double count = trunc(floating(numeric(b, expression(b, 1))));
+    if (first < 1 || count < 1) fail(b, "parameter should be greater than 0");
+
+    char number[48];
+    const unsigned char *p = (const unsigned char *)formatted(&source, number, sizeof(number));
+    size_t remaining = strlen((const char *)p);
+    char *out = b->vars[dest].value.u.text;
+    for (size_t pos = 1; remaining && count > 0; ++pos) {
+        size_t width = utf8_width(p, remaining);
+        if (pos >= first) {
+            if (width) {
+                memcpy(out, p, width);
+                out += width;
+            } else {
+                *out++ = '?';
+            }
+            --count;
+        }
+        size_t advance = width ? width : 1;
+        p += advance;
+        remaining -= advance;
+    }
+    *out = 0;
+}
+
 static void print_list(Basic *b) {
     char buf[TEXT_MAX + 1];
     value_list(b, buf);
@@ -876,6 +932,15 @@ static void next_loop(Basic *b) {
     if (in_loop(n, loop->limit, loop->step)) b->pc = loop->body;
     else --b->nloops;
 }
+static void change_case(Basic *b, bool upper) {
+    size_t i = string_variable(b);
+    char prev = 0;
+    for (char *p = b->vars[i].value.u.text; *p; ++p) {
+        char c = *p;
+        *p = upper ? to_upper(prev, c) : to_lower(prev, c);
+        prev = c;
+    }
+}
 static void change_bit(Basic *b, int op) {
     size_t i = variable(b, &b->tokens[b->pc++]);
     expect(b, PUN(','), "bit statement expects a comma");
@@ -907,7 +972,9 @@ static __attribute__((noinline)) void execute(Basic *b) {
         if (++steps > BASIC_STEP_LIMIT) fail(b, "statement limit exceeded");
         switch (t->kind) {
             case T_PRINT: print_list(b); break;
+            case T_UCASE: case T_LCASE: change_case(b, t->kind == T_UCASE); break;
             case T_SETBIT: case T_RESETBIT: case T_TOGGLEBIT: change_bit(b, t->kind); break;
+            case T_MID: mid_string(b); break;
             case T_INPUT: input(b); break;
             case TK_NAME: assignment(b, t); break;
             case T_IF: case T_ELSEIF: {
