@@ -130,6 +130,7 @@ Replace `PORT` with the UART bridge port, e.g. `/dev/cu.usbserial-...` on macOS.
 
 ## Dialect in this release
 
+- In-place `UCASE` and `LCASE` for string variables and `MID` for taking a substring. [String statement examples](docs/language-reference.md#case-conversion-and-substrings)
 - Numeric and `$`-prefixed string scalars, assignment, arithmetic, comparisons, logical and bitwise operators, math functions and scalar `SETBIT`, `RESETBIT`, `TOGGLEBIT`.
 - `PRINT`, `INPUT`, `REM`, conditional blocks and inline `IF`, `FOR`/`NEXT`/`EXITFOR`, `GOTO`, `GOSUB`/`RETURN`, `END` and `EXIT`.
 - The mpBASIC conventions are intentional: `PRINT` adds a newline only when requested, comma and semicolon concatenate items, and `NEXT` stands alone.

@@ -135,7 +135,7 @@ Type `?` at the thermostat prompt to read the instructions again without spendin
 
 Run `./build/basic examples/tic_tac_toe.bas` for two players sharing a keyboard. The board numbers go from 1 at the top left to 9 at the bottom right. X goes first. Choose an empty square each turn and aim for three marks in a row, column or diagonal. If the board fills without a winning line the round is a draw. [Tic-Tac-Toe listing](../examples/tic_tac_toe.bas)
 
-Run `./build/basic examples/hangman.bas` for a one-player word game. Choose a card, then guess one letter per turn. A correct guess uncovers every occurrence of that letter. Six different misses end the round. Repeating a guess costs nothing. [Hangman listing](../examples/hangman.bas)
+Run `./build/basic examples/hangman.bas` for a one-player word game. Choose a card, then guess one letter per turn. A correct guess uncovers every occurrence of that letter. Six different misses end the round. Repeating a guess costs nothing. The game copies your input and applies `UCASE $letter`, so `e` and `E` count as the same guess. [Case conversion and substrings](language-reference.md#case-conversion-and-substrings) · [Hangman listing](../examples/hangman.bas)
 
 For either game on the standalone console, enter `EDIT`, paste the listing, enter `.END`, then type `RUN`. The [historical notes](../README.md#from-the-microcomputer-magazines) link to period versions on the ZX81 and MSX.
 

@@ -48,6 +48,24 @@ PRINT "Sensor says \"ready\".\n"
 
 This prints `[East bed 3]` and `Sensor says "ready".` on separate lines.
 
+## Case conversion and substrings
+
+`UCASE $variable` changes the stored string to upper case. `LCASE $variable` changes it to lower case. Both are statements. To preserve the spelling the user typed, copy the reply before converting it. String comparisons remain case-sensitive.
+
+```basic
+$reply = "ação"
+$word = $reply
+UCASE $word
+MID $letter, $word, 2, 1
+PRINT $reply, " / ", $word, " / ", $letter, "\n"
+LCASE $letter
+PRINT $letter, "\n"
+```
+
+The first line prints `ação / AÇÃO / Ç` and the second prints `ç`. Like mpBASIC, the case commands handle ASCII and paired accented Latin-1 letters encoded as UTF-8. Characters such as `ß`, `ÿ` and Japanese characters keep their spelling.
+
+`MID $destination, source, first, count` copies up to `count` characters into a string variable. Position 1 is the first character. Both arguments must be positive after truncation. A count extending past the end copies the remaining text, and a start beyond the end produces an empty string.
+
 ## PRINT and INPUT
 
 `PRINT` assembles and writes a list. A comma and a semicolon both join items directly. Include literal spaces, tabs or newlines where you want them. Empty items and a trailing separator are allowed. A bare `PRINT` produces no characters. Integers print in decimal. Reals use up to six significant digits and may appear in scientific notation.
@@ -212,4 +230,4 @@ This prints `Charge 3/3` followed by `Charge 2/3`.
 
 A UTF-8 character may take several bytes. Diagnostics identify the **physical source line**, counting from one and including blank lines and comments. The tokenizer and branch linker inspect the source before execution, so structural errors can be reported even in a branch the program would skip.
 
-The native terminal profile supports scalar control and terminal I/O. mpBASIC features such as arrays (`DIM` and `UBOUND`), `WHEN` events, timers, `@` hardware gates, clock words, string-processing statements and MicroPython extension words belong to other profiles. For a terminal-only control example, see [Frost Watch](../examples/frost_watch.bas).
+The native terminal profile supports scalar control and terminal I/O. mpBASIC features such as arrays (`DIM` and `UBOUND`), `WHEN` events, timers, `@` hardware gates, clock words, other string statements such as `STRCAT`, and MicroPython extension words belong to other profiles. For a terminal-only control example, see [Frost Watch](../examples/frost_watch.bas).
